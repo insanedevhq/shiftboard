@@ -92,12 +92,13 @@ cp .env.example .env.local        # fill in your Supabase project values
 npx supabase link --project-ref <ref>
 npx supabase db push              # applies supabase/migrations
 node --env-file=.env.local scripts/seed-demo.mjs   # demo accounts + demo team
+# (or paste supabase/seed-demo-users.sql into the SQL editor)
 npm run dev
 ```
 
 Regenerate types after changing the schema: `DATABASE_URL=... npm run db:types`.
 
-Hourly demo reset (any scheduler):
+The demo resets hourly via `pg_cron` inside Supabase (see the `_cron.sql` migration). Without pg_cron, call the route from any scheduler:
 
 ```bash
 curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://<host>/api/cron/reset-demo
