@@ -4,7 +4,10 @@ Crew scheduling for a small team (a café, a shop, a warehouse shift) where **th
 Next.js App Router on the front, Supabase (Postgres + Auth) behind it, and every permission written as a Row Level
 Security policy or a Postgres function.
 
-**Live demo:** https://shiftboard.insanedev.dev — one click to enter as owner, manager or worker. The demo team is rebuilt every hour.
+**Live demo:** https://shiftboard.insanedev.dev — one click to enter as owner, manager or worker. The demo team is
+rebuilt every hour, so break whatever you like.
+
+![Landing page](docs/screens/landing.png)
 
 | | |
 |---|---|
@@ -13,6 +16,71 @@ Security policy or a Postgres function.
 | Security | RLS on every table, `SECURITY DEFINER` functions for multi-row changes, exclusion constraint against double-booking |
 | Tests | 28 Vitest tests that run the real migrations on Postgres and act as each role |
 | Deploy | Docker (Next standalone output) on Coolify, CI on GitHub Actions |
+
+## Case study
+
+### The problem
+
+Small teams run their rota in a group chat and a spreadsheet. Three things go wrong all the time: two people think
+they have the same shift, someone drops a shift and nobody picks it up, and "can I swap?" gets lost in the chat.
+The obvious fix is an app with roles. The less obvious part is making the roles real: in most CRUD apps the
+permissions live in the UI and the API handlers, and one forgotten check opens everything.
+
+### The approach
+
+Put the rules where the data is. The browser talks to Postgres through Supabase with the user's own token, so the
+database has to say no by itself. The app server adds nicer error messages, not security. The live demo has a page
+that proves it by attacking the API from the browser.
+
+### The screens
+
+**Manager's week.** Stats on top (shifts, open ahead, coverage, requests to decide), the week grid with today
+highlighted, requests on the right with the old and new times side by side, crew hours as bars, and an activity
+timeline written only by database functions.
+
+![Manager board](docs/screens/board-manager.png)
+
+**Worker's week.** Same page, same queries. What differs is what RLS returns: a worker sees their own requests only,
+and their own shifts are highlighted. "You're #1 in line" comes from the waitlist order.
+
+![Worker board](docs/screens/board-worker.png)
+
+**Shift details.** Clicking a shift opens a dialog that offers only what applies to you right now: claim an open
+shift, join or leave a waitlist, give your shift back or ask to move it, and for managers, assign or delete.
+
+| Open shift | On the waitlist | Manager view |
+|---|---|---|
+| ![Open shift](docs/screens/shift-dialog-open.png) | ![Waitlist](docs/screens/shift-dialog-waitlist.png) | ![Manager dialog](docs/screens/shift-dialog-manager.png) |
+
+**Team and permissions.** Owners change roles, managers add and remove workers only. The table at the bottom lists
+every action per role and the policy or function that enforces it, so a reviewer can check the claim in the
+migration.
+
+![Team page](docs/screens/team-owner.png)
+
+**Try to break it.** Seven attacks run from the browser with the signed-in user's session, skipping the Next.js server
+entirely: read other teams, take a shift with a direct `UPDATE`, promote yourself, approve your own request, queue a
+teammate, forge the activity log, call the admin reset. The scoreboard shows how many the database refused.
+
+![Security playground](docs/screens/security-worker.png)
+
+**On a phone.** The board stacks by day; the dialog fits the screen.
+
+<p><img src="docs/screens/board-mobile.png" alt="Mobile board" width="320"></p>
+
+### Things that broke on the way (and what they taught)
+
+- **The live board was empty, locally it was fine.** PostgREST found two paths from `shifts` to `profiles`
+  (the assignee, and many-to-many through `waitlist`) and refused the embed with `PGRST201`. The page swallowed the
+  error and showed "No shifts". Fix: name the foreign key in every embed (`profiles!shifts_assignee_id_fkey`) and make
+  the page throw on query errors, because RLS never errors, it only hides rows. An error is always a bug.
+- **CI went red after adding the hourly reset.** `create extension pg_cron` exists on Supabase but not on plain
+  Postgres in CI. The migration now checks `pg_available_extensions` first.
+- **A worker could "request" the same hours.** Found by clicking through the demo. The insert policy now also requires
+  a future shift and changed times. A test covers it, and it was checked to fail without the policy.
+- **A demo frozen in time.** The first seed started on Monday, so on Sunday evening everything was in the past. The
+  reset now builds a week back and two weeks ahead of today, with open shifts tomorrow, waitlists both ways and some
+  history.
 
 ## What it does
 

@@ -107,7 +107,7 @@ export default async function SchedulePage({ params, searchParams }: PageProps<'
             const isToday = d.key === w.today
             const isPast = d.key < w.today
             return (
-              <div key={d.key} className={cx('flex min-h-44 flex-col', isToday ? 'bg-primary/[0.04]' : 'bg-card')}>
+              <div key={d.key} className={cx('flex flex-col md:min-h-44', isToday ? 'bg-primary/[0.04]' : 'bg-card', isPast && 'max-md:hidden')}>
                 <div className={cx('flex items-baseline justify-between border-t-2 px-2.5 pb-2 pt-2', isToday ? 'border-primary' : 'border-transparent')}>
                   <span className={cx('font-mono text-xs uppercase tracking-wider', isToday ? 'text-primary' : isPast ? 'text-muted-foreground' : 'text-foreground')}>
                     {d.label}
@@ -141,6 +141,9 @@ export default async function SchedulePage({ params, searchParams }: PageProps<'
           })}
         </div>
 
+        {w.days.some((d) => d.key < w.today) && (
+          <p className="mt-2 text-xs text-muted-foreground md:hidden">Earlier days of this week are hidden on small screens.</p>
+        )}
         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
           <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-[1px] border border-dashed border-primary/70 bg-primary/10" /> open</span>
           <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-[1px] border border-mint/60 bg-mint/10" /> yours</span>

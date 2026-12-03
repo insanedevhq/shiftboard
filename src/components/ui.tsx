@@ -5,7 +5,7 @@ const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).jo
 type Variant = 'primary' | 'outline' | 'ghost' | 'danger'
 export function buttonClass(variant: Variant = 'outline', size: 'sm' | 'md' = 'md') {
   return cx(
-    'inline-flex items-center justify-center gap-1.5 rounded-sm border font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none cursor-pointer',
+    'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-sm border font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none cursor-pointer',
     size === 'sm' ? 'h-7 px-2.5 text-xs' : 'h-9 px-3.5 text-sm',
     variant === 'primary' && 'border-primary bg-primary text-primary-foreground hover:opacity-90',
     variant === 'outline' && 'border-border bg-card hover:border-primary/60',

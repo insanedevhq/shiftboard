@@ -113,7 +113,7 @@ export default function Home() {
         <header className="flex h-16 items-center justify-between">
           <Logo />
           <nav className="flex items-center gap-1 text-sm">
-            <a href="#how" className={cx(buttonClass('ghost'), 'hidden sm:inline-flex')}>How it works</a>
+            <a href="#how" className={cx(buttonClass('ghost'), 'max-sm:hidden')}>How it works</a>
             <a href={REPO} className={buttonClass('ghost')}>GitHub</a>
             <Link href="/login" className={buttonClass('outline')}>Sign in</Link>
           </nav>
