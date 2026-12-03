@@ -60,4 +60,36 @@ export function RoleBadge({ role }: { role: keyof typeof roleStyle }) {
   )
 }
 
+const avatarTones = [
+  'bg-primary/20 text-primary',
+  'bg-mint/20 text-mint',
+  'bg-muted text-foreground',
+  'bg-primary/10 text-foreground',
+  'bg-mint/10 text-foreground',
+]
+
+/** Initials in a square tile; the tone is stable per name so people are easy to spot. */
+export function Avatar({ name, size = 'sm' }: { name: string; size?: 'xs' | 'sm' }) {
+  const initials = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]!.toUpperCase())
+    .join('')
+  let h = 0
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  return (
+    <span
+      aria-hidden
+      className={cx(
+        'inline-flex shrink-0 items-center justify-center rounded-sm font-mono font-semibold',
+        size === 'xs' ? 'size-4 text-[8px]' : 'size-8 text-[11px]',
+        avatarTones[h % avatarTones.length],
+      )}
+    >
+      {initials || '?'}
+    </span>
+  )
+}
+
 export { cx }

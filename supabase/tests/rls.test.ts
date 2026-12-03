@@ -300,5 +300,14 @@ describe('demo reset', () => {
     expect(shifts.rows[0].n).toBeGreaterThan(28)
     const pending = await db.query(`select count(*)::int as n from public.reschedule_requests where team_id = $1 and status = 'pending'`, [second])
     expect(pending.rows[0].n).toBe(1)
+    const waiting = await db.query('select count(*)::int as n from public.waitlist where team_id = $1', [second])
+    expect(waiting.rows[0].n).toBe(2)
+    // The board rolls with the calendar: there is always something to claim soon.
+    const open = await db.query(
+      `select count(*)::int as n from public.shifts
+       where team_id = $1 and assignee_id is null and starts_at between now() and now() + interval '3 days'`,
+      [second],
+    )
+    expect(open.rows[0].n).toBeGreaterThan(0)
   })
 })

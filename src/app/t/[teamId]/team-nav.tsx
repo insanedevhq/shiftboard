@@ -13,7 +13,7 @@ export function TeamNav({ teamId }: { teamId: string }) {
     { href: `${base}/security`, label: 'Try to break it' },
   ]
   return (
-    <nav className="mx-auto flex max-w-7xl gap-5 overflow-x-auto px-4 text-sm sm:px-6">
+    <nav className="mx-auto flex max-w-7xl gap-5 overflow-x-auto px-4 [scrollbar-width:none] text-sm sm:px-6">
       {items.map((i) => (
         <Link
           key={i.href}

@@ -2,8 +2,8 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { getTeamContext } from '@/lib/dal'
 import { dayKey, fmt, hours, weekOf } from '@/lib/time'
-import { Card, SectionTitle, buttonClass, cx } from '@/components/ui'
-import { ShiftActions, type ShiftCtx, type ShiftView } from './shift-actions'
+import { Avatar, Card, SectionTitle, buttonClass, cx } from '@/components/ui'
+import { ShiftTile, type ShiftCtx, type ShiftView } from './shift-actions'
 import { NewShiftForm, RequestDecision, CancelRequest } from './forms'
 
 export default async function SchedulePage({ params, searchParams }: PageProps<'/t/[teamId]'>) {
@@ -60,57 +60,78 @@ export default async function SchedulePage({ params, searchParams }: PageProps<'
 
   const mine = shifts.filter((s) => s.assignee_id === user.id)
   const myHours = mine.reduce((sum, s) => sum + hours(s.starts_at, s.ends_at), 0)
-  const openCount = shifts.filter((s) => !s.assignee_id && new Date(s.starts_at).getTime() > now).length
+  const upcoming = shifts.filter((s) => new Date(s.starts_at).getTime() > now)
+  const openCount = upcoming.filter((s) => !s.assignee_id).length
+  const coverage = shifts.length ? Math.round((shifts.filter((s) => s.assignee_id).length / shifts.length) * 100) : 100
+  const hoursBy = new Map<string, number>()
+  for (const s of shifts) if (s.assignee_id) hoursBy.set(s.assignee_id, (hoursBy.get(s.assignee_id) ?? 0) + hours(s.starts_at, s.ends_at))
+  const maxHours = Math.max(40, ...hoursBy.values())
+  const shiftCtx: ShiftCtx = { teamId, me: user.id, isManager, members, tz }
+
+  const stats = [
+    { label: 'my hours', value: `${myHours}h`, tone: 'text-mint' },
+    { label: 'open ahead', value: openCount, tone: openCount ? 'text-primary' : '' },
+    { label: 'covered', value: `${coverage}%`, tone: '' },
+    { label: isManager ? 'to decide' : 'my requests', value: requests.length, tone: requests.length ? 'text-primary' : '' },
+  ]
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
-      <section>
-        <div className="mb-4 flex flex-wrap items-center gap-3">
-          <h1 className="text-xl font-bold tracking-tight">{w.title}</h1>
-          <div className="flex gap-1">
+      <section className="min-w-0">
+        <div className="mb-4 flex flex-wrap items-end gap-x-4 gap-y-3">
+          <div>
+            <p className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">{team.name} · schedule</p>
+            <h1 className="mt-1 text-2xl font-bold tracking-tight">{w.title}</h1>
+          </div>
+          <div className="flex gap-1 pb-0.5">
             <Link href={`?week=${w.prev}`} className={buttonClass('outline', 'sm')} aria-label="Previous week">←</Link>
             <Link href="?" className={buttonClass('outline', 'sm')}>Today</Link>
             <Link href={`?week=${w.next}`} className={buttonClass('outline', 'sm')} aria-label="Next week">→</Link>
           </div>
-          <div className="ml-auto flex gap-4 font-mono text-xs text-muted-foreground">
-            <span>
-              <b className="text-foreground">{myHours}</b>h mine
-            </span>
-            <span>
-              <b className="text-primary">{openCount}</b> open
-            </span>
-          </div>
         </div>
+
+        <dl className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-sm border border-border bg-border sm:grid-cols-4">
+          {stats.map((s) => (
+            <div key={s.label} className="bg-card px-4 py-3">
+              <dt className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">{s.label}</dt>
+              <dd className={cx('mt-0.5 font-mono text-xl font-semibold tabular-nums', s.tone)}>{s.value}</dd>
+            </div>
+          ))}
+        </dl>
 
         <div className="grid gap-px overflow-hidden rounded-sm border border-border bg-border md:grid-cols-7">
           {w.days.map((d) => {
             const list = byDay.get(d.key) ?? []
             const isToday = d.key === w.today
+            const isPast = d.key < w.today
             return (
-              <div key={d.key} className="flex min-h-40 flex-col bg-card">
-                <div className={cx('flex items-baseline justify-between px-2.5 py-2', isToday && 'text-primary')}>
-                  <span className="font-mono text-xs uppercase tracking-wider">{d.label}</span>
-                  <span className="text-xs text-muted-foreground">{d.date}</span>
+              <div key={d.key} className={cx('flex min-h-44 flex-col', isToday ? 'bg-primary/[0.04]' : 'bg-card')}>
+                <div className={cx('flex items-baseline justify-between border-t-2 px-2.5 pb-2 pt-2', isToday ? 'border-primary' : 'border-transparent')}>
+                  <span className={cx('font-mono text-xs uppercase tracking-wider', isToday ? 'text-primary' : isPast ? 'text-muted-foreground' : 'text-foreground')}>
+                    {d.label}
+                  </span>
+                  <span className={cx('text-xs', isToday ? 'text-primary' : 'text-muted-foreground')}>{isToday ? 'today' : d.date}</span>
                 </div>
                 <div className="flex flex-1 flex-col gap-1.5 px-1.5 pb-1.5">
                   {list.length === 0 && <p className="px-1 py-3 text-xs text-muted-foreground/70">No shifts</p>}
                   {list.map((s) => {
-                    const past = new Date(s.ends_at).getTime() < now
                     const view: ShiftView = {
                       id: s.id,
                       title: s.title,
                       time: `${fmt(s.starts_at, tz, 'HH:mm')}–${fmt(s.ends_at, tz, 'HH:mm')}`,
+                      dayLabel: fmt(s.starts_at, tz, 'EEE d MMM'),
+                      hours: hours(s.starts_at, s.ends_at),
                       startsAt: s.starts_at,
                       endsAt: s.ends_at,
                       assigneeId: s.assignee_id,
                       assigneeName: s.assignee?.full_name ?? null,
                       waitlist: s.waitlist.map((x) => ({ id: x.user_id, name: x.who?.full_name ?? '—' })),
-                      past,
+                      past: new Date(s.ends_at).getTime() < now,
                       started: new Date(s.starts_at).getTime() <= now,
                       hasPendingRequest: pendingShiftIds.has(s.id),
                       note: s.note,
                     }
-                    return <ShiftCard key={s.id} shift={view} ctx={{ teamId, me: user.id, isManager, members, tz }} />
+                    return <ShiftTile key={s.id} shift={view} ctx={shiftCtx} />
                   })}
                 </div>
               </div>
@@ -118,7 +139,15 @@ export default async function SchedulePage({ params, searchParams }: PageProps<'
           })}
         </div>
 
-        <div className="mt-6 grid gap-6 md:grid-cols-[1fr_1fr]">
+        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+          <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-[1px] border border-dashed border-primary/70 bg-primary/10" /> open</span>
+          <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-[1px] border border-mint/60 bg-mint/10" /> yours</span>
+          <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-[1px] border border-border bg-background" /> taken</span>
+          <span className="flex items-center gap-1.5"><i className="size-1.5 rounded-full bg-primary" /> move requested</span>
+          <span className="ml-auto normal-case tracking-normal">Click a shift for details</span>
+        </div>
+
+        <div className="mt-6 grid gap-6 md:grid-cols-2">
           {isManager ? (
             <Card className="p-4">
               <SectionTitle>New shift</SectionTitle>
@@ -127,31 +156,41 @@ export default async function SchedulePage({ params, searchParams }: PageProps<'
           ) : (
             <Card className="p-4">
               <SectionTitle>How it works for you</SectionTitle>
-              <ul className="space-y-1.5 text-sm text-muted-foreground">
-                <li>Open shifts (pink) can be claimed by anyone in the team.</li>
-                <li>Taken shift you want? Join its waitlist. If the person releases it, it&apos;s yours automatically.</li>
-                <li>You can give a shift back up to 12 hours before it starts.</li>
-                <li>Need other hours? Ask to move it, a manager approves.</li>
-              </ul>
+              <ol className="space-y-2.5 text-sm">
+                {[
+                  ['Open shifts', 'are dashed pink. Anyone in the team can claim one.'],
+                  ['Want a taken shift?', 'Join its waitlist. If it is given back, #1 gets it automatically.'],
+                  ['Changed plans?', 'Give a shift back up to 12 hours before it starts.'],
+                  ['Other hours?', 'Ask to move it. A manager approves or rejects.'],
+                ].map(([b, t], i) => (
+                  <li key={b} className="flex gap-3">
+                    <span className="font-mono text-xs text-primary">0{i + 1}</span>
+                    <span className="text-muted-foreground">
+                      <b className="font-medium text-foreground">{b}</b> {t}
+                    </span>
+                  </li>
+                ))}
+              </ol>
             </Card>
           )}
           <Card className="p-4">
             <SectionTitle>Activity</SectionTitle>
-            <ul className="space-y-2 text-sm">
+            <ol className="relative space-y-3 text-sm before:absolute before:bottom-1 before:left-[3px] before:top-1 before:w-px before:bg-border">
               {(activityRes.data ?? []).map((a) => (
-                <li key={a.id} className="flex gap-2">
-                  <span className="mt-0.5 font-mono text-[11px] text-muted-foreground">{fmt(a.created_at, tz, 'dd.MM HH:mm')}</span>
-                  <span>
+                <li key={a.id} className="relative flex gap-3 pl-4">
+                  <span className={cx('absolute left-0 top-1.5 size-[7px] rounded-full', ACTIVITY[a.kind]?.dot ?? 'bg-muted-foreground')} />
+                  <span className="min-w-0 flex-1">
                     <b className="font-medium">{a.actor?.full_name ?? 'Someone'}</b>{' '}
-                    <span className="text-muted-foreground">{ACTIVITY[a.kind] ?? a.kind}</span>
+                    <span className="text-muted-foreground">{ACTIVITY[a.kind]?.text ?? a.kind}</span>
                     {a.shift && (
                       <span className="text-muted-foreground"> · {a.shift.title} {fmt(a.shift.starts_at, tz, 'EEE d')}</span>
                     )}
                   </span>
+                  <span className="shrink-0 font-mono text-[11px] text-muted-foreground">{fmt(a.created_at, tz, 'dd.MM HH:mm')}</span>
                 </li>
               ))}
-              {!activityRes.data?.length && <li className="text-muted-foreground">Nothing yet</li>}
-            </ul>
+              {!activityRes.data?.length && <li className="pl-4 text-muted-foreground">Nothing yet</li>}
+            </ol>
           </Card>
         </div>
       </section>
@@ -164,14 +203,23 @@ export default async function SchedulePage({ params, searchParams }: PageProps<'
           {requests.length === 0 && <p className="text-sm text-muted-foreground">{isManager ? 'All clear.' : 'No pending requests.'}</p>}
           <ul className="space-y-3">
             {requests.map((r) => (
-              <li key={r.id} className="border-l-2 border-primary/60 pl-3 text-sm">
-                <p>
-                  <b className="font-medium">{r.who?.full_name}</b> · {r.shift?.title}
-                </p>
-                <p className="font-mono text-xs text-muted-foreground">
-                  {r.shift && `${fmt(r.shift.starts_at, tz, 'EEE d HH:mm')}`} → {fmt(r.new_starts_at, tz, 'EEE d HH:mm')}–{fmt(r.new_ends_at, tz, 'HH:mm')}
-                </p>
-                {r.reason && <p className="mt-0.5 text-xs text-muted-foreground">“{r.reason}”</p>}
+              <li key={r.id} className="rounded-sm border border-border bg-background/50 p-3 text-sm">
+                <div className="flex items-center gap-2">
+                  <Avatar name={r.who?.full_name ?? '?'} size="xs" />
+                  <b className="font-medium">{r.who?.full_name}</b>
+                  <span className="truncate text-muted-foreground">· {r.shift?.title}</span>
+                </div>
+                <div className="mt-2 grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 font-mono text-xs">
+                  <span className="text-muted-foreground">from</span>
+                  <span className="text-muted-foreground line-through decoration-muted-foreground/60">
+                    {r.shift && `${fmt(r.shift.starts_at, tz, 'EEE d HH:mm')}–${fmt(r.shift.ends_at, tz, 'HH:mm')}`}
+                  </span>
+                  <span className="text-muted-foreground">to</span>
+                  <span className="text-primary">
+                    {fmt(r.new_starts_at, tz, 'EEE d HH:mm')}–{fmt(r.new_ends_at, tz, 'HH:mm')}
+                  </span>
+                </div>
+                {r.reason && <p className="mt-2 text-xs text-muted-foreground">“{r.reason}”</p>}
                 {isManager ? (
                   <RequestDecision teamId={teamId} requestId={r.id} />
                 ) : (
@@ -183,31 +231,43 @@ export default async function SchedulePage({ params, searchParams }: PageProps<'
         </Card>
 
         <Card className="p-4">
-          <SectionTitle>My shifts this week</SectionTitle>
+          <SectionTitle aside={<span className="font-mono text-xs text-mint">{myHours}h</span>}>My shifts this week</SectionTitle>
           {mine.length === 0 && <p className="text-sm text-muted-foreground">None this week.</p>}
           <ul className="space-y-1.5 text-sm">
-            {mine.map((s) => (
-              <li key={s.id} className="flex justify-between gap-2">
-                <span>{s.title}</span>
-                <span className="font-mono text-xs text-muted-foreground">
-                  {fmt(s.starts_at, tz, 'EEE HH:mm')}–{fmt(s.ends_at, tz, 'HH:mm')}
-                </span>
-              </li>
-            ))}
+            {mine.map((s) => {
+              const done = new Date(s.ends_at).getTime() < now
+              return (
+                <li key={s.id} className={cx('flex justify-between gap-2', done && 'text-muted-foreground line-through decoration-border')}>
+                  <span>{s.title}</span>
+                  <span className="font-mono text-xs text-muted-foreground">
+                    {fmt(s.starts_at, tz, 'EEE HH:mm')}–{fmt(s.ends_at, tz, 'HH:mm')}
+                  </span>
+                </li>
+              )
+            })}
           </ul>
         </Card>
 
         <Card className="p-4">
-          <SectionTitle>Crew</SectionTitle>
-          <ul className="space-y-1.5 text-sm">
+          <SectionTitle aside={<span className="font-mono text-xs text-muted-foreground">{members.length}</span>}>Crew this week</SectionTitle>
+          <ul className="space-y-2.5 text-sm">
             {members.map((m) => {
-              const h = shifts.filter((s) => s.assignee_id === m.id).reduce((t, s) => t + hours(s.starts_at, s.ends_at), 0)
+              const h = hoursBy.get(m.id) ?? 0
               return (
-                <li key={m.id} className="flex items-center justify-between gap-2">
-                  <span className={cx(m.id === user.id && 'text-primary')}>{m.name}</span>
-                  <span className="font-mono text-xs text-muted-foreground">
-                    {m.role} · {h}h
-                  </span>
+                <li key={m.id} className="flex items-center gap-2.5">
+                  <Avatar name={m.name} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className={cx('truncate', m.id === user.id && 'text-primary')}>{m.name}</span>
+                      <span className="font-mono text-xs text-muted-foreground">{h}h</span>
+                    </div>
+                    <div className="mt-1 flex items-center gap-2">
+                      <div className="h-1 flex-1 overflow-hidden rounded-full bg-muted">
+                        <div className={cx('h-full rounded-full', m.id === user.id ? 'bg-primary' : 'bg-mint/70')} style={{ width: `${(h / maxHours) * 100}%` }} />
+                      </div>
+                      <span className="w-14 text-right font-mono text-[10px] uppercase tracking-wider text-muted-foreground">{m.role}</span>
+                    </div>
+                  </div>
                 </li>
               )
             })}
@@ -218,41 +278,11 @@ export default async function SchedulePage({ params, searchParams }: PageProps<'
   )
 }
 
-const ACTIVITY: Record<string, string> = {
-  shift_claimed: 'claimed',
-  shift_released: 'released',
-  waitlist_promoted: 'got a shift from the waitlist',
-  request_approved: 'approved a move',
-  request_rejected: 'rejected a move',
-  demo_reset: 'reset the demo',
-}
-
-function ShiftCard({ shift: s, ctx }: { shift: ShiftView; ctx: ShiftCtx }) {
-  const me = ctx.me
-  const open = !s.assigneeId
-  const mine = s.assigneeId === me
-  return (
-    <div
-      className={cx(
-        'rounded-sm border px-2 py-1.5 text-xs',
-        s.past ? 'border-border/60 opacity-50' : open ? 'border-dashed border-primary/70 bg-primary/5' : mine ? 'border-mint/60 bg-mint/5' : 'border-border bg-background',
-      )}
-    >
-      <div className="flex items-center justify-between gap-1">
-        <span className="font-mono text-[11px]">{s.time}</span>
-        {s.hasPendingRequest && <span title="Move requested" className="size-1.5 rounded-full bg-primary" />}
-      </div>
-      <p className="mt-0.5 truncate font-medium">{s.title}</p>
-      <p className={cx('truncate', open ? 'text-primary' : mine ? 'text-mint' : 'text-muted-foreground')}>
-        {open ? 'Open' : mine ? 'You' : s.assigneeName}
-      </p>
-      {s.waitlist.length > 0 && (
-        <p className="truncate text-[11px] text-muted-foreground" title={s.waitlist.map((x) => x.name).join(', ')}>
-          +{s.waitlist.length} waiting
-        </p>
-      )}
-      {s.note && <p className="truncate text-[11px] text-muted-foreground">{s.note}</p>}
-      {!s.past && <ShiftActions shift={s} ctx={ctx} />}
-    </div>
-  )
+const ACTIVITY: Record<string, { text: string; dot: string }> = {
+  shift_claimed: { text: 'claimed', dot: 'bg-mint' },
+  shift_released: { text: 'gave back', dot: 'bg-muted-foreground' },
+  waitlist_promoted: { text: 'got a shift from the waitlist', dot: 'bg-primary' },
+  request_approved: { text: 'approved a move', dot: 'bg-mint' },
+  request_rejected: { text: 'rejected a move', dot: 'bg-danger' },
+  demo_reset: { text: 'reset the demo', dot: 'bg-border' },
 }
