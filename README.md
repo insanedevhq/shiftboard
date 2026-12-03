@@ -64,9 +64,9 @@ teammate, forge the activity log, call the admin reset. The scoreboard shows how
 
 ![Security playground](docs/screens/security-worker.png)
 
-**On a phone.** The board stacks by day; the dialog fits the screen.
+**On a phone.** The landing and the board at 390 px. The board stacks by day and starts from today.
 
-<p><img src="docs/screens/board-mobile.png" alt="Mobile board" width="320"></p>
+<p><img src="docs/screens/mobile.png" alt="Landing and board on a phone" width="560"></p>
 
 ### Things that broke on the way (and what they taught)
 
