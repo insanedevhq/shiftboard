@@ -72,8 +72,8 @@ export function ShiftTile({ shift: s, ctx }: { shift: ShiftView; ctx: ShiftCtx }
           {s.assigneeId ? (
             <>
               <Avatar name={s.assigneeName ?? '?'} size="xs" />
-              <span className={cx('truncate', status === 'mine' ? 'text-mint' : 'text-muted-foreground')}>
-                {status === 'mine' ? 'You' : s.assigneeName}
+              <span className={cx('truncate', s.assigneeId === ctx.me && !s.past ? 'text-mint' : 'text-muted-foreground')}>
+                {s.assigneeId === ctx.me ? 'You' : s.assigneeName}
               </span>
             </>
           ) : (
