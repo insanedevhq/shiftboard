@@ -12,7 +12,7 @@ export default async function TeamPage({ params }: PageProps<'/t/[teamId]/team'>
   const supabase = await createClient()
   const { data } = await supabase
     .from('memberships')
-    .select('user_id, role, created_at, profile:profiles(full_name)')
+    .select('user_id, role, created_at, profile:profiles!memberships_user_id_fkey(full_name)')
     .eq('team_id', teamId)
     .order('role')
     .order('created_at')

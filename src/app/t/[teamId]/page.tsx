@@ -20,26 +20,31 @@ export default async function SchedulePage({ params, searchParams }: PageProps<'
   const [shiftsRes, membersRes, requestsRes, activityRes] = await Promise.all([
     supabase
       .from('shifts')
-      .select('id, title, starts_at, ends_at, note, assignee_id, assignee:profiles(full_name), waitlist(user_id, created_at, who:profiles(full_name))')
+      .select('id, title, starts_at, ends_at, note, assignee_id, assignee:profiles!shifts_assignee_id_fkey(full_name), waitlist(user_id, created_at, who:profiles!waitlist_user_id_fkey(full_name))')
       .eq('team_id', teamId)
       .gte('starts_at', w.start)
       .lt('starts_at', w.end)
       .order('starts_at')
       .order('created_at', { referencedTable: 'waitlist' }),
-    supabase.from('memberships').select('user_id, role, profile:profiles(full_name)').eq('team_id', teamId),
+    supabase.from('memberships').select('user_id, role, profile:profiles!memberships_user_id_fkey(full_name)').eq('team_id', teamId),
     supabase
       .from('reschedule_requests')
-      .select('id, status, reason, new_starts_at, new_ends_at, created_at, requested_by, who:profiles(full_name), shift:shifts(id, title, starts_at, ends_at)')
+      .select('id, status, reason, new_starts_at, new_ends_at, created_at, requested_by, who:profiles!reschedule_requests_requested_by_fkey(full_name), shift:shifts(id, title, starts_at, ends_at)')
       .eq('team_id', teamId)
       .eq('status', 'pending')
       .order('created_at'),
     supabase
       .from('activity')
-      .select('id, kind, created_at, actor:profiles(full_name), shift:shifts(title, starts_at)')
+      .select('id, kind, created_at, actor:profiles!activity_actor_id_fkey(full_name), shift:shifts(title, starts_at)')
       .eq('team_id', teamId)
       .order('created_at', { ascending: false })
       .limit(8),
   ])
+
+  // RLS hides rows, it doesn't error. An error here is a bug (bad embed, schema drift),
+  // so fail loudly instead of rendering an empty week.
+  const failed = [shiftsRes, membersRes, requestsRes, activityRes].find((r) => r.error)
+  if (failed?.error) throw new Error(`Schedule query failed: ${failed.error.message}`)
 
   const shifts = shiftsRes.data ?? []
   const members = (membersRes.data ?? []).map((m) => ({ id: m.user_id, role: m.role, name: m.profile?.full_name ?? '—' }))
