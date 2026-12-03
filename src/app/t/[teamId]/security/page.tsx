@@ -16,9 +16,10 @@ export default async function SecurityPage({ params }: PageProps<'/t/[teamId]/se
   ])
 
   return (
-    <div className="max-w-3xl">
-      <h1 className="text-xl font-bold tracking-tight">Try to break it</h1>
-      <p className="mt-2 text-sm text-muted-foreground">
+    <div>
+      <p className="font-mono text-[11px] uppercase tracking-widest text-primary">security playground</p>
+      <h1 className="mt-1 text-2xl font-bold tracking-tight">Try to break it</h1>
+      <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
         These buttons skip the app&apos;s server entirely. They call the Supabase API straight from your browser with your
         own session token, the same thing anyone could do from the dev-tools console. Whatever stops them is in the
         database.

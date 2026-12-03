@@ -110,42 +110,92 @@ export function Playground(p: Props) {
     }
   }
 
+  const runnable = attacks.filter((a) => !a.allowedFor?.includes(p.role))
+  async function fireAll() {
+    for (const a of runnable) await fire(a)
+  }
+  const done = runnable.filter((a) => results[a.key])
+  const blocked = done.filter((a) => results[a.key].verdict === 'blocked').length
+
   return (
-    <div className="mt-6 space-y-3">
-      <p className="flex items-center gap-2 text-sm">
-        You are <RoleBadge role={p.role} />
-      </p>
-      {attacks.map((a) => {
-        const allowed = a.allowedFor?.includes(p.role)
-        const r = results[a.key]
-        return (
-          <Card key={a.key} className="p-4">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0 flex-1">
-                <h2 className="font-medium">{a.title}</h2>
-                <code className="mt-1 block overflow-x-auto whitespace-pre font-mono text-xs text-muted-foreground">{a.code}</code>
+    <div className="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_300px]">
+      <div className="space-y-3">
+        {attacks.map((a, i) => {
+          const allowed = a.allowedFor?.includes(p.role)
+          const r = results[a.key]
+          return (
+            <Card
+              key={a.key}
+              className={cx('p-4 transition-colors', r?.verdict === 'blocked' && 'border-mint/40', r?.verdict === 'allowed' && 'border-danger/60')}
+            >
+              <div className="flex items-start gap-3">
+                <span className="pt-0.5 font-mono text-xs text-muted-foreground">{String(i + 1).padStart(2, '0')}</span>
+                <div className="min-w-0 flex-1">
+                  <h2 className="font-medium">{a.title}</h2>
+                  <code className="mt-1.5 block whitespace-pre-wrap break-all rounded-sm bg-background/60 px-2 py-1.5 font-mono text-[11px] leading-relaxed text-muted-foreground">
+                    {a.code}
+                  </code>
+                </div>
+                {allowed ? (
+                  <span className="w-28 shrink-0 text-right text-[11px] leading-snug text-mint">Allowed for your role. Switch to worker to see it fail.</span>
+                ) : (
+                  <Button size="sm" variant={r ? 'outline' : 'primary'} onClick={() => fire(a)} disabled={busy !== null} className="shrink-0">
+                    {busy === a.key ? '…' : r ? 'Again' : 'Try it'}
+                  </Button>
+                )}
               </div>
-              {allowed ? (
-                <span className="max-w-48 text-xs text-mint">Your role is allowed to do this, so it&apos;s skipped. Switch to worker to see it fail.</span>
-              ) : (
-                <Button size="sm" variant="primary" onClick={() => fire(a)} disabled={busy === a.key}>
-                  {busy === a.key ? '…' : 'Try it'}
-                </Button>
+              {r && (
+                <div className="mt-3 border-t border-border pt-3 pl-7">
+                  <span className={cx('font-mono text-xs uppercase tracking-widest', r.verdict === 'blocked' ? 'text-mint' : 'text-danger')}>
+                    {r.verdict === 'blocked' ? '✓ blocked by the database' : '✗ went through'}
+                  </span>
+                  <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-all font-mono text-[11px] text-muted-foreground">
+                    {JSON.stringify(r.error ?? r.data, null, 2)}
+                  </pre>
+                </div>
               )}
-            </div>
-            {r && (
-              <div className="mt-3 border-t border-border pt-3">
-                <span className={cx('font-mono text-xs uppercase tracking-widest', r.verdict === 'blocked' ? 'text-mint' : 'text-danger')}>
-                  {r.verdict === 'blocked' ? '✓ blocked by the database' : '✗ went through'}
-                </span>
-                <pre className="mt-2 overflow-x-auto font-mono text-[11px] text-muted-foreground">
-                  {JSON.stringify(r.error ?? r.data, null, 2)}
-                </pre>
-              </div>
-            )}
-          </Card>
-        )
-      })}
+            </Card>
+          )
+        })}
+      </div>
+
+      <aside className="space-y-4 lg:sticky lg:top-6">
+        <Card className="p-4">
+          <p className="flex items-center gap-2 text-sm">
+            You are <RoleBadge role={p.role} />
+          </p>
+          <div className="mt-4 flex items-baseline gap-2">
+            <span className="font-mono text-4xl font-semibold tabular-nums text-mint">{blocked}</span>
+            <span className="font-mono text-sm text-muted-foreground">/ {runnable.length} blocked</span>
+          </div>
+          <div className="mt-2 flex gap-1">
+            {runnable.map((a) => (
+              <span
+                key={a.key}
+                className={cx(
+                  'h-1.5 flex-1 rounded-full',
+                  !results[a.key] ? 'bg-muted' : results[a.key].verdict === 'blocked' ? 'bg-mint' : 'bg-danger',
+                )}
+              />
+            ))}
+          </div>
+          <Button variant="primary" className="mt-4 w-full" onClick={fireAll} disabled={busy !== null}>
+            {busy ? 'Running…' : done.length ? 'Run all again' : 'Run all attacks'}
+          </Button>
+        </Card>
+        <Card className="p-4 text-sm text-muted-foreground">
+          <p className="mb-2 font-mono text-[11px] uppercase tracking-widest">Why this works</p>
+          <p>
+            The browser only holds the public key and your session. Every request reaches Postgres as the{' '}
+            <code className="font-mono text-xs text-foreground">authenticated</code> role with your user id, and row-level
+            security decides row by row.
+          </p>
+          <p className="mt-2">
+            Moves between states (claim, give back, approve) are <code className="font-mono text-xs text-foreground">security definer</code> functions
+            that check the caller first. Plain updates for those columns aren&apos;t granted at all.
+          </p>
+        </Card>
+      </aside>
     </div>
   )
 }

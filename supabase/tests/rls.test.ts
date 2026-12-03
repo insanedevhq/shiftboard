@@ -226,6 +226,16 @@ describe('reschedule requests', () => {
     expect(rowCount).toBe(1)
   })
 
+  it('a request has to actually move the shift', async () => {
+    const same = as(
+      'worker',
+      `insert into public.reschedule_requests (shift_id, new_starts_at, new_ends_at)
+       select id, starts_at, ends_at from public.shifts where id = $1`,
+      [ids.workerShift],
+    )
+    await expect(same).rejects.toThrow(/row-level security/)
+  })
+
   it('a worker cannot approve their own request', async () => {
     const { rows } = await ask('worker', ids.workerShift)
     const upd = await as('worker', `update public.reschedule_requests set status = 'approved' where id = $1`, [rows[0].id]).catch(

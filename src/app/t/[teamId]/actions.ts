@@ -122,11 +122,18 @@ export async function requestMove(_: ActionState, form: FormData): Promise<Actio
   if (!v.success) return { error: 'Pick the new start and end' }
   const { team } = await getTeamContext(v.data.teamId)
   const supabase = await createClient()
+  const from = localInputToIso(v.data.from, team.timezone)
+  const to = localInputToIso(v.data.to, team.timezone)
+  if (to <= from) return { error: 'The end has to be after the start' }
+  // The insert policy refuses an unchanged request too; this is only a nicer message.
+  const { data: shift } = await supabase.from('shifts').select('starts_at, ends_at').eq('id', v.data.shiftId).maybeSingle()
+  if (shift && new Date(shift.starts_at).getTime() === new Date(from).getTime() && new Date(shift.ends_at).getTime() === new Date(to).getTime())
+    return { error: 'Change the hours first, these are the current ones' }
   const { error } = await supabase.from('reschedule_requests').insert({
     shift_id: v.data.shiftId,
     team_id: v.data.teamId,
-    new_starts_at: localInputToIso(v.data.from, team.timezone),
-    new_ends_at: localInputToIso(v.data.to, team.timezone),
+    new_starts_at: from,
+    new_ends_at: to,
     reason: v.data.reason || null,
   })
   if (error?.code === '23505') return { error: 'There is already a pending request for this shift.' }

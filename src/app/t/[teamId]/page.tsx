@@ -69,7 +69,9 @@ export default async function SchedulePage({ params, searchParams }: PageProps<'
   const shiftCtx: ShiftCtx = { teamId, me: user.id, isManager, members, tz }
 
   const stats = [
-    { label: 'my hours', value: `${myHours}h`, tone: 'text-mint' },
+    isManager
+      ? { label: 'shifts this week', value: shifts.length, tone: 'text-mint' }
+      : { label: 'my hours', value: `${myHours}h`, tone: 'text-mint' },
     { label: 'open ahead', value: openCount, tone: openCount ? 'text-primary' : '' },
     { label: 'covered', value: `${coverage}%`, tone: '' },
     { label: isManager ? 'to decide' : 'my requests', value: requests.length, tone: requests.length ? 'text-primary' : '' },
