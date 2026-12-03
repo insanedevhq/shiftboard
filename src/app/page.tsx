@@ -30,7 +30,7 @@ const stats = [
   ['7', 'tables'],
   ['20', 'RLS policies'],
   ['16', 'Postgres functions'],
-  ['27', 'database tests'],
+  ['28', 'database tests'],
 ]
 
 const features = [
@@ -379,7 +379,7 @@ function Terminal() {
   return (
     <div className="overflow-hidden rounded-sm border border-border bg-[#0d0e10] text-[#d9d8d3]">
       <div className="border-b border-white/10 px-4 py-2.5 font-mono text-xs text-white/50">devtools console · signed in as a worker</div>
-      <pre className="overflow-x-auto p-4 font-mono text-[12px] leading-relaxed">
+      <pre className="overflow-x-auto whitespace-pre-wrap break-words p-4 font-mono text-[12px] leading-relaxed">
         {ATTACK.map((l, i) => (
           <div key={i} className={l.t === 'out' ? 'mb-3 text-[#81d8d0]' : ''}>
             {l.t === 'cmd' ? <span className="text-[#f5a3c7]">› </span> : '  '}

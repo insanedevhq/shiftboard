@@ -11,7 +11,7 @@ Security policy or a Postgres function.
 | Frontend | Next.js 16 (App Router, Server Components, Server Actions), React 19, Tailwind CSS 4 |
 | Backend | Supabase: Postgres 17, Auth, PostgREST. No custom API server |
 | Security | RLS on every table, `SECURITY DEFINER` functions for multi-row changes, exclusion constraint against double-booking |
-| Tests | 27 Vitest tests that run the real migrations on Postgres and act as each role |
+| Tests | 28 Vitest tests that run the real migrations on Postgres and act as each role |
 | Deploy | Docker (Next standalone output) on Coolify, CI on GitHub Actions |
 
 ## What it does
