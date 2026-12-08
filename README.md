@@ -1,10 +1,16 @@
 # Shiftboard
 
+> A portfolio project by **Serhii Rudyk**, full-stack developer. I built it end to end: product, UI, database, tests, deploy.
+
+**In plain words:** a shared weekly shift board for a small team. The manager plans who works when; staff take free
+shifts, give them back, queue for them or ask to move them. The point of the project: these rules can't be bypassed,
+not even with a direct API call.
+
 Crew scheduling for a small team (a café, a shop, a warehouse shift) where **the database enforces who may do what**.
 Next.js App Router on the front, Supabase (Postgres + Auth) behind it, and every permission written as a Row Level
 Security policy or a Postgres function.
 
-**Live demo:** https://shiftboard.insanedev.dev — one click to enter as owner, manager or worker. The demo team is
+**Live demo:** https://shiftboard.insanedev.dev — one click to enter as owner, manager or worker; inside, a short "What to try" list gives three things to do for each role. The demo team is
 rebuilt every hour, so break whatever you like.
 
 ![Landing page](docs/screens/landing.png)

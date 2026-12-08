@@ -7,24 +7,71 @@ const REPO = process.env.NEXT_PUBLIC_REPO_URL ?? 'https://github.com/insanedevhq
 
 const roles = [
   {
-    role: 'owner' as const,
-    name: 'Olena',
-    line: 'Runs the café',
-    can: ['Everything a manager can', 'Promotes and demotes people', 'Renames or deletes the team'],
-  },
-  {
     role: 'manager' as const,
     name: 'Max',
-    line: 'Builds the rota',
-    can: ['Creates, assigns, deletes shifts', 'Approves or rejects moves', 'Adds workers to the team'],
+    line: 'Plans the week',
+    pick: 'Start here',
+    tries: ['Approve a request to move a shift', 'Try to book someone twice at once and watch it fail', 'Assign an open shift'],
   },
   {
     role: 'worker' as const,
     name: 'Wes',
     line: 'Works the bar',
-    can: ['Claims open shifts', 'Joins waitlists, gives shifts back', 'Asks to move own shift'],
+    pick: 'Most fun',
+    tries: ['Grab an open shift', 'Queue for a teammate’s shift', 'Try to cheat with real API calls: all refused'],
+  },
+  {
+    role: 'owner' as const,
+    name: 'Olena',
+    line: 'Owns the café',
+    pick: '',
+    tries: ['See who may do what', 'Promote a worker to manager', 'Look for data leaks between teams'],
   },
 ]
+
+const explain = [
+  {
+    k: 'The problem',
+    t: 'Rotas live in a spreadsheet and a group chat',
+    d: 'In a small café or shop, people end up booked twice, shift swaps get lost in messages, and anyone can edit anything.',
+  },
+  {
+    k: 'What it does',
+    t: 'One shared weekly board for the whole team',
+    d: 'The manager creates shifts. Staff take open ones, give them back, join a waitlist or ask to move. Every change is logged.',
+  },
+  {
+    k: 'What it proves',
+    t: 'The rules can’t be bypassed',
+    d: 'Who may do what is enforced by the database itself, not by hidden buttons. A worker calling the API directly is refused too, and 28 automated tests check it.',
+  },
+]
+
+const SKILLS = [
+  'Next.js 16 App Router',
+  'React 19 Server Components',
+  'TypeScript',
+  'Supabase Auth',
+  'PostgreSQL',
+  'Row Level Security',
+  'Postgres functions & triggers',
+  'zod validation',
+  'Vitest DB tests',
+  'GitHub Actions CI',
+  'Docker',
+  'Self-hosted deploy (Coolify)',
+]
+
+const AUTHOR = {
+  name: 'Serhii Rudyk',
+  role: 'Full-stack developer',
+  links: [
+    ['GitHub', 'https://github.com/insanedevhq'],
+    ['LinkedIn', 'https://www.linkedin.com/in/rudyk-serhii'],
+    ['insanedev.dev', 'https://insanedev.dev'],
+    ['Telegram', 'https://t.me/rudyk_25'],
+  ],
+}
 
 const stats = [
   ['7', 'tables'],
@@ -113,57 +160,82 @@ export default function Home() {
         <header className="flex h-16 items-center justify-between">
           <Logo />
           <nav className="flex items-center gap-1 text-sm">
-            <a href="#how" className={cx(buttonClass('ghost'), 'max-sm:hidden')}>How it works</a>
-            <a href={REPO} className={buttonClass('ghost')}>GitHub</a>
-            <Link href="/login" className={buttonClass('outline')}>Sign in</Link>
+            <a href="#try" className={cx(buttonClass('ghost'), 'max-sm:hidden')}>Try it</a>
+            <a href="#engineers" className={cx(buttonClass('ghost'), 'max-md:hidden')}>For engineers</a>
+            <a href="#author" className={cx(buttonClass('ghost'), 'max-sm:hidden')}>Author</a>
+            <a href={REPO} className={buttonClass('outline')}>GitHub</a>
           </nav>
         </header>
 
-        <section className="grid items-center gap-12 pt-14 pb-16 lg:grid-cols-[1fr_1.05fr] lg:pt-24">
+        <section className="grid items-center gap-12 pt-12 pb-16 lg:grid-cols-[1fr_1.05fr] lg:pt-20">
           <div>
-            <p className="mb-5 inline-flex items-center gap-2 rounded-sm border border-mint/40 bg-mint/10 px-2.5 py-1 font-mono text-[11px] uppercase tracking-widest text-mint">
-              <span className="size-1.5 animate-pulse rounded-full bg-mint" /> Next.js · Supabase · Postgres RLS
-            </p>
-            <h1 className="text-[42px] font-extrabold leading-[1.02] tracking-[-0.035em] sm:text-6xl lg:text-[60px]">
-              Crew scheduling where the{' '}
+            <a
+              href="#author"
+              className="mb-5 inline-flex items-center gap-2 rounded-sm border border-mint/40 bg-mint/10 px-2.5 py-1 text-xs text-mint hover:border-mint"
+            >
+              <span className="size-1.5 animate-pulse rounded-full bg-mint" />
+              Portfolio project by <b className="font-semibold">{AUTHOR.name}</b> · {AUTHOR.role}
+            </a>
+            <h1 className="text-[40px] font-extrabold leading-[1.04] tracking-[-0.035em] sm:text-[56px]">
+              Shift planning for a small team, where{' '}
               <span className="bg-gradient-to-r from-primary to-[color-mix(in_oklab,var(--primary)_60%,var(--mint))] bg-clip-text text-transparent">
-                database
-              </span>{' '}
-              enforces the rules.
+                nobody can break the rules.
+              </span>
             </h1>
             <p className="mt-6 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-              Shifts, swaps and a waitlist for a small team with three roles. Every permission lives in Row Level Security
-              and Postgres functions, so hiding a button is only cosmetic: a direct API call gets the same answer.
+              Shiftboard is a working web app for a café with five people. The manager plans who works when; staff pick up
+              free shifts, swap them and queue for them. I built it end to end to show how I make secure multi-user products.
             </p>
-            <div className="mt-8 flex flex-wrap gap-2">
-              <form action={demoSignIn}>
-                <input type="hidden" name="role" value="manager" />
-                <button className={cx(buttonClass('primary'), 'h-11 px-5 text-[15px]')}>Open the live demo →</button>
-              </form>
-              <a href={REPO} className={cx(buttonClass('outline'), 'h-11 px-5 text-[15px]')}>Read the code</a>
+            <div className="mt-8 flex flex-wrap items-center gap-2">
+              <a href="#try" className={cx(buttonClass('primary'), 'h-11 px-5 text-[15px]')}>
+                Try it, no sign-up →
+              </a>
+              <a href={REPO} className={cx(buttonClass('outline'), 'h-11 px-5 text-[15px]')}>
+                Read the code
+              </a>
             </div>
+            <p className="mt-4 font-mono text-xs text-muted-foreground">
+              Live demo · 3 roles · one click · Next.js + Supabase
+            </p>
           </div>
 
           <BoardPreview />
         </section>
 
-        <section className="grid grid-cols-2 gap-px overflow-hidden rounded-sm border border-border bg-border sm:grid-cols-4">
-          {stats.map(([n, l]) => (
-            <div key={l} className="bg-card/80 px-5 py-5 backdrop-blur">
-              <div className="font-mono text-3xl font-semibold tracking-tight">{n}</div>
-              <div className="mt-1 text-xs uppercase tracking-widest text-muted-foreground">{l}</div>
-            </div>
-          ))}
+        <section aria-labelledby="what" className="pt-8">
+          <SectionHead id="what" kicker="In 30 seconds" title="What this is, and why it exists" />
+          <div className="grid gap-px overflow-hidden rounded-sm border border-border bg-border md:grid-cols-3">
+            {explain.map((e, i) => (
+              <div key={e.k} className="bg-card p-6">
+                <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-primary">
+                  <span className="grid size-5 place-items-center rounded-sm border border-primary/50 text-[10px]">{i + 1}</span>
+                  {e.k}
+                </div>
+                <h3 className="mt-3 text-lg font-semibold leading-snug">{e.t}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{e.d}</p>
+              </div>
+            ))}
+          </div>
         </section>
 
-        <section aria-labelledby="demo" className="pt-20">
-          <SectionHead id="demo" kicker="Live demo" title="Step in as anyone on the crew" />
+        <section aria-labelledby="try" className="pt-20">
+          <SectionHead
+            id="try"
+            kicker="Live demo · about 2 minutes"
+            title="Pick a person and step into their day"
+            sub="One click signs you in. Inside, a short “What to try” list shows three things to do. You can switch person at any time."
+          />
           <div className="grid gap-3 sm:grid-cols-3">
             {roles.map((r) => (
               <form key={r.role} action={demoSignIn}>
                 <input type="hidden" name="role" value={r.role} />
                 <button className="group block h-full w-full cursor-pointer text-left">
                   <div className="relative flex h-full flex-col rounded-sm border border-border bg-card p-5 transition-all duration-200 group-hover:-translate-y-0.5 group-hover:border-primary/70 group-hover:shadow-[0_12px_40px_-12px_color-mix(in_oklab,var(--primary)_45%,transparent)]">
+                    {r.pick && (
+                      <span className="absolute -top-2.5 right-4 rounded-sm bg-primary px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-primary-foreground">
+                        {r.pick}
+                      </span>
+                    )}
                     <div className="flex items-start justify-between">
                       <div className="flex items-center gap-3">
                         <span className="grid size-10 place-items-center rounded-sm border border-border bg-muted font-mono text-sm font-semibold">
@@ -176,26 +248,72 @@ export default function Home() {
                       </div>
                       <RoleBadge role={r.role} />
                     </div>
-                    <ul className="mt-5 flex-1 space-y-2 text-sm text-muted-foreground">
-                      {r.can.map((c) => (
+                    <p className="mt-5 font-mono text-[11px] uppercase tracking-widest text-muted-foreground">You’ll try</p>
+                    <ul className="mt-2 flex-1 space-y-2 text-sm">
+                      {r.tries.map((c) => (
                         <li key={c} className="flex gap-2">
                           <span className="text-primary">›</span>
                           {c}
                         </li>
                       ))}
                     </ul>
-                    <span className="mt-6 font-mono text-xs text-primary">
-                      enter as {r.role} <span className="inline-block transition-transform group-hover:translate-x-1">→</span>
+                    <span className={cx(buttonClass(r.pick === 'Start here' ? 'primary' : 'outline'), 'mt-6 w-full')}>
+                      Enter as {r.name} <span className="inline-block transition-transform group-hover:translate-x-1">→</span>
                     </span>
                   </div>
                 </button>
               </form>
             ))}
           </div>
-          <p className="mt-3 text-xs text-muted-foreground">A shared demo café, rebuilt every hour. Break things freely.</p>
+          <p className="mt-3 text-xs text-muted-foreground">
+            A shared demo café, rebuilt from scratch every hour. Break things freely.
+          </p>
         </section>
 
-        <section id="how" className="pt-24">
+        <section aria-labelledby="built" className="pt-20">
+          <SectionHead id="built" kicker="What I built" title="One person, the whole stack" />
+          <div className="grid gap-6 rounded-sm border border-border bg-card p-6 lg:grid-cols-[1fr_1.2fr]">
+            <ul className="space-y-3 text-sm leading-relaxed">
+              {[
+                ['Product', 'roles, flows and screens for a real small-business problem'],
+                ['Frontend', 'server-rendered Next.js pages, small interactive parts, works on a phone'],
+                ['Backend', 'Supabase Postgres with access rules, functions and triggers'],
+                ['Quality', 'automated tests on a real database, CI on every push'],
+                ['Ops', 'Docker build, self-hosted deploy, demo that resets itself hourly'],
+              ].map(([k, v]) => (
+                <li key={k} className="flex gap-3">
+                  <span className="w-20 shrink-0 font-mono text-xs uppercase tracking-widest text-primary pt-0.5">{k}</span>
+                  <span className="text-muted-foreground">{v}</span>
+                </li>
+              ))}
+            </ul>
+            <div>
+              <div className="flex flex-wrap gap-1.5">
+                {SKILLS.map((s) => (
+                  <span key={s} className="rounded-sm border border-border bg-background px-2 py-1 font-mono text-xs">
+                    {s}
+                  </span>
+                ))}
+              </div>
+              <div className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-sm border border-border bg-border sm:grid-cols-4">
+                {stats.map(([n, l]) => (
+                  <div key={l} className="bg-background px-4 py-3">
+                    <div className="font-mono text-2xl font-semibold tracking-tight">{n}</div>
+                    <div className="mt-0.5 text-[10px] uppercase tracking-widest text-muted-foreground">{l}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div id="engineers" className="mt-28 flex items-center gap-4">
+          <span className="h-px flex-1 bg-border" />
+          <span className="font-mono text-xs uppercase tracking-widest text-muted-foreground">For engineers: how it works inside</span>
+          <span className="h-px flex-1 bg-border" />
+        </div>
+
+        <section className="pt-10">
           <SectionHead kicker="How it works" title="Authorization lives next to the data" />
           <div className="grid gap-px overflow-hidden rounded-sm border border-border bg-border sm:grid-cols-2 lg:grid-cols-3">
             {features.map((f) => (
@@ -244,17 +362,39 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="py-24">
-          <div className="relative overflow-hidden rounded-sm border border-primary/40 bg-card px-6 py-12 text-center sm:px-12">
-            <div aria-hidden className="pointer-events-none absolute -bottom-24 left-1/2 h-48 w-[600px] -translate-x-1/2 rounded-full bg-primary/25 blur-[90px]" />
-            <h2 className="relative text-3xl font-extrabold tracking-tight sm:text-4xl">See it hold up.</h2>
-            <p className="relative mx-auto mt-3 max-w-md text-muted-foreground">
-              Enter as a worker, try to give yourself a shift you shouldn&apos;t have, and watch Postgres say no.
-            </p>
-            <form action={demoSignIn} className="relative mt-7">
-              <input type="hidden" name="role" value="worker" />
-              <button className={cx(buttonClass('primary'), 'h-11 px-6 text-[15px]')}>Enter as worker →</button>
-            </form>
+        <section id="author" className="pt-28 pb-20">
+          <div className="relative overflow-hidden rounded-sm border border-primary/40 bg-card px-6 py-10 sm:px-10">
+            <div aria-hidden className="pointer-events-none absolute -right-24 -bottom-24 h-64 w-[500px] rounded-full bg-primary/20 blur-[90px]" />
+            <div className="relative grid gap-8 lg:grid-cols-[1.3fr_1fr] lg:items-center">
+              <div>
+                <p className="font-mono text-xs uppercase tracking-widest text-primary">Who built this</p>
+                <h2 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">
+                  Hi, I’m {AUTHOR.name}.
+                </h2>
+                <p className="mt-3 max-w-lg leading-relaxed text-muted-foreground">
+                  I’m a full-stack developer. I made Shiftboard as a portfolio case: a small but complete product where the
+                  hard part, keeping people’s data and permissions safe, is done properly. I’d be glad to walk you through any
+                  decision in it.
+                </p>
+                <div className="mt-5 flex flex-wrap gap-2">
+                  {AUTHOR.links.map(([l, h]) => (
+                    <a key={l} href={h} className={buttonClass('outline')}>
+                      {l}
+                    </a>
+                  ))}
+                </div>
+              </div>
+              <div className="rounded-sm border border-border bg-background p-5">
+                <p className="font-semibold">Seen enough? See it hold up.</p>
+                <p className="mt-1.5 text-sm text-muted-foreground">
+                  Enter as a worker, try to give yourself a shift you shouldn&apos;t have, and watch the database say no.
+                </p>
+                <form action={demoSignIn} className="mt-4">
+                  <input type="hidden" name="role" value="worker" />
+                  <button className={cx(buttonClass('primary'), 'h-11 w-full text-[15px]')}>Enter as worker →</button>
+                </form>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -262,25 +402,31 @@ export default function Home() {
           <span>
             Designed and built by{' '}
             <a className="text-foreground hover:text-primary" href="https://insanedev.dev">
-              insanedev
+              {AUTHOR.name} · insanedev
             </a>
           </span>
-          <a className="font-mono hover:text-primary" href={REPO}>
-            source on GitHub →
-          </a>
+          <span className="flex gap-4 font-mono">
+            <Link className="hover:text-primary" href="/login">
+              sign in / create your own team
+            </Link>
+            <a className="hover:text-primary" href={REPO}>
+              source on GitHub →
+            </a>
+          </span>
         </footer>
       </div>
     </div>
   )
 }
 
-function SectionHead({ kicker, title, id }: { kicker: string; title: string; id?: string }) {
+function SectionHead({ kicker, title, id, sub }: { kicker: string; title: string; id?: string; sub?: string }) {
   return (
     <div className="mb-6">
       <p className="font-mono text-xs uppercase tracking-widest text-primary">{kicker}</p>
-      <h2 id={id} className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
+      <h2 id={id} className="mt-2 scroll-mt-6 text-2xl font-bold tracking-tight sm:text-3xl">
         {title}
       </h2>
+      {sub && <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{sub}</p>}
     </div>
   )
 }
@@ -329,10 +475,10 @@ function BoardPreview() {
       </div>
       {/* floating toasts */}
       <div className="absolute -bottom-5 left-2 rounded-sm border border-mint/50 bg-card px-3 py-2 font-mono text-[11px] shadow-xl sm:-left-6">
-        <span className="text-mint">✓</span> Taras got Thu evening from the waitlist
+        <span className="text-mint">✓</span> Taras was next in line, got Thu evening
       </div>
       <div className="absolute -top-4 right-2 rounded-sm border border-primary/50 bg-card px-3 py-2 font-mono text-[11px] shadow-xl sm:-right-4">
-        <span className="text-primary">✗</span> 0 rows: RLS refused direct update
+        <span className="text-primary">✗</span> Wes tried to self-approve a move: refused
       </div>
     </div>
   )
