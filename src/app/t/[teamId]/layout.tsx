@@ -3,6 +3,7 @@ import { demoSignIn, signOut } from '@/app/auth/actions'
 import { Logo } from '@/components/logo'
 import { RoleBadge, buttonClass, cx } from '@/components/ui'
 import { TeamNav } from './team-nav'
+import { DemoGuide } from './demo-guide'
 
 export default async function TeamLayout({ children, params }: LayoutProps<'/t/[teamId]'>) {
   const { teamId } = await params
@@ -14,7 +15,10 @@ export default async function TeamLayout({ children, params }: LayoutProps<'/t/[
         <div className="border-b border-border bg-muted/60">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-xs sm:px-6">
             <span className="text-muted-foreground">
-              Demo as <b className="text-foreground">{user.name}</b>. Switch role:
+              <span className="mr-1.5 rounded-sm bg-primary px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-primary-foreground">
+                Live demo
+              </span>
+              You are <b className="text-foreground">{user.name}</b>. Be someone else:
             </span>
             {(['owner', 'manager', 'worker'] as const).map((r) => (
               <form key={r} action={demoSignIn}>
@@ -26,7 +30,8 @@ export default async function TeamLayout({ children, params }: LayoutProps<'/t/[
                 </button>
               </form>
             ))}
-            <span className="ml-auto hidden text-muted-foreground sm:inline">Resets every hour</span>
+            <span className="ml-auto hidden text-muted-foreground sm:inline">Shared sandbox, resets every hour</span>
+            <DemoGuide role={role} />
           </div>
         </div>
       )}

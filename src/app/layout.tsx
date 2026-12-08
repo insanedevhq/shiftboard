@@ -7,7 +7,7 @@ const mono = JetBrains_Mono({ variable: '--font-jetbrains', subsets: ['latin', '
 
 export const metadata: Metadata = {
   title: { default: 'Shiftboard', template: '%s · Shiftboard' },
-  description: 'Crew scheduling with roles enforced by Postgres Row Level Security. Next.js + Supabase demo.',
+  description: 'Shift planning for a small team where nobody can break the rules. A portfolio project by Serhii Rudyk: Next.js + Supabase with Postgres Row Level Security.',
 }
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
